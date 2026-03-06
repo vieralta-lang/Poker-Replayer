@@ -1,0 +1,346 @@
+#root {
+  margin: 0 auto;
+  max-width: 1024px;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.page {
+  display: grid;
+  gap: 1rem;
+}
+
+.header h1,
+.header p,
+.panel h2,
+.panel h3,
+.panel p {
+  margin: 0;
+}
+
+.header p {
+  margin-top: 0.4rem;
+  opacity: 0.8;
+}
+
+.panel {
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.panel.nested {
+  background: #1f1f1f55;
+}
+
+.hand-input {
+  width: 100%;
+  min-height: 270px;
+  resize: vertical;
+}
+
+textarea,
+button {
+  font: inherit;
+}
+
+textarea {
+  border: 1px solid #4b4b4b;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  background: #1f1f1f;
+  color: inherit;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.52rem 0.85rem;
+  cursor: pointer;
+}
+
+button.secondary {
+  border-color: #6d6d6d;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.summary {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.poker-table {
+  width: 100%;
+}
+
+.table-shell {
+  padding: 1.6rem 0.9rem;
+}
+
+.felt {
+  position: relative;
+  min-height: 420px;
+  aspect-ratio: 2.05 / 1;
+  border-radius: 999px;
+  border: 8px solid #1d1f24;
+  box-shadow:
+    inset 0 0 0 2px #3b3f45,
+    inset 0 -16px 30px #00000066,
+    0 8px 20px #00000066;
+  background: radial-gradient(circle at 50% 42%, #2a9b4f 0%, #1d7a3f 48%, #0f4f2c 100%);
+  overflow: visible;
+}
+
+.board-cards {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 260px;
+  text-align: center;
+}
+
+.pot-badge {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #111822d6;
+  border: 1px solid #546071;
+  border-radius: 999px;
+  padding: 0.14rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  z-index: 1;
+}
+
+.card {
+  display: inline-grid;
+  place-items: center;
+  min-width: 52px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #5b5b5b;
+  background: #181818;
+  font-weight: 600;
+}
+
+.seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 116px;
+  max-width: 146px;
+  border-radius: 999px;
+  border: 1px solid #5f646d;
+  background: linear-gradient(180deg, #1f242d, #121722);
+  box-shadow: 0 4px 8px #00000066;
+  padding: 0.42rem 0.7rem 0.38rem;
+  font-size: 0.72rem;
+  display: grid;
+  line-height: 1.15;
+  justify-items: center;
+}
+
+.player-cards {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  z-index: 2;
+  margin-bottom: 0.2rem;
+}
+
+.player-cards .card {
+  min-width: 24px;
+  height: 20px;
+  font-size: 0.62rem;
+  border-radius: 6px;
+}
+
+.card.face-down {
+  background: #2f2f2f;
+  border-color: #787878;
+}
+
+.seat strong {
+  font-size: 0.82rem;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.seat.hero {
+  border-color: #dcbc63;
+  box-shadow: 0 0 0 1px #dcbc63, 0 4px 10px #00000066;
+}
+
+.seat.opponent .player-cards {
+  opacity: 0.82;
+}
+
+.seat.active-seat {
+  border-color: #7fb6ff;
+  box-shadow:
+    0 0 0 1px #7fb6ff,
+    0 0 12px #3973c455,
+    0 4px 10px #00000066;
+  animation: seat-pulse 1.2s ease-in-out infinite;
+}
+
+.action-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid #4f78b0;
+  background: #112238;
+  color: #c4ddff;
+  padding: 0.04rem 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  margin-bottom: 0.1rem;
+}
+
+@keyframes seat-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px #7fb6ff,
+      0 0 8px #3973c433,
+      0 4px 10px #00000066;
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px #9dc8ff,
+      0 0 16px #4f8de688,
+      0 4px 10px #00000066;
+  }
+}
+
+.dealer-button {
+  position: absolute;
+  transform: translate(45px, -34px);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #131313;
+  background: radial-gradient(circle at 35% 30%, #fff4cc 0%, #e4c670 60%, #ae8530 100%);
+  border: 1px solid #8b6b24;
+  box-shadow: 0 2px 6px #00000066;
+  z-index: 3;
+}
+
+.player-position {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  border: 1px solid #8e8e8e;
+  font-size: 0.68rem;
+  font-weight: 600;
+  margin-bottom: 0.1rem;
+}
+
+.player-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chip-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #dc5454;
+  border: 1px solid #aa3939;
+}
+
+.step-info {
+  font-size: 0.95rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.85rem;
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.muted {
+  opacity: 0.8;
+}
+
+.error {
+  color: #f29b9b;
+}
+
+.callout {
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #5a5a5a;
+  font-size: 0.92rem;
+}
+
+.callout-error {
+  border-color: #ad5d5d;
+  background: #5b202033;
+  color: #f3b5b5;
+}
+
+@media (max-width: 700px) {
+  .felt {
+    min-height: 360px;
+  }
+
+  .board-cards {
+    min-width: 220px;
+  }
+
+  .pot-badge {
+    top: 41%;
+  }
+
+  .seat {
+    min-width: 96px;
+    max-width: 118px;
+    font-size: 0.68rem;
+  }
+
+  .player-cards .card {
+    min-width: 22px;
+    height: 18px;
+  }
+
+  .dealer-button {
+    transform: translate(36px, -30px);
+  }
+}
