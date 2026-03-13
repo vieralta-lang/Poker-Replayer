@@ -1,4 +1,9 @@
-import type { Player } from '../features/hand-parser/types'
+type Player = {
+  seat: number
+  name: string
+  stack?: string | number
+  positionLabel?: string
+}
 
 type PlayersListProps = {
   players: Player[]
@@ -13,7 +18,8 @@ function PlayersList({ players }: PlayersListProps) {
           {players.map((player) => (
             <li key={`${player.seat}-${player.name}`}>
               Seat {player.seat}: {player.name}
-              {player.stack ? ` (${player.stack})` : ''}
+              {player.positionLabel ? ` (${player.positionLabel})` : ''}
+              {player.stack !== undefined ? ` - ${player.stack}` : ''}
             </li>
           ))}
         </ul>

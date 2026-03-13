@@ -1,21 +1,20 @@
 import PokerCard from './PokerCard'
 import PokerPlayer from './PokerPlayer'
+import type { CSSProperties } from 'react'
 
 type TablePlayer = {
   seat: number
   name: string
-  stack?: string
+  stack?: string | number
+  cards?: string[]
+  positionLabel?: string
 }
 
 type PokerTableProps = {
   players: TablePlayer[]
   boardCards: string[]
-  hero?: string
-  heroCards?: string[]
   buttonSeat?: number
   potAmount?: number
-  activeActor?: string
-  activeActionTag?: string
 }
 
 type SeatAnchor = {
@@ -66,24 +65,24 @@ const SEAT_LAYOUTS: Record<number, SeatAnchor[]> = {
   ],
   8: [
     { left: 50, top: 87, cardsPlacement: 'above' },
-    { left: 27, top: 75, cardsPlacement: 'above' },
-    { left: 12, top: 53, cardsPlacement: 'right' },
-    { left: 20, top: 28, cardsPlacement: 'right' },
+    { left: 26, top: 76, cardsPlacement: 'above' },
+    { left: 10, top: 53, cardsPlacement: 'right' },
+    { left: 17, top: 29, cardsPlacement: 'right' },
     { left: 50, top: 13, cardsPlacement: 'below' },
-    { left: 80, top: 28, cardsPlacement: 'left' },
-    { left: 88, top: 53, cardsPlacement: 'left' },
-    { left: 73, top: 75, cardsPlacement: 'above' },
+    { left: 83, top: 29, cardsPlacement: 'left' },
+    { left: 90, top: 53, cardsPlacement: 'left' },
+    { left: 74, top: 76, cardsPlacement: 'above' },
   ],
   9: [
     { left: 50, top: 87, cardsPlacement: 'above' },
-    { left: 29, top: 75, cardsPlacement: 'above' },
-    { left: 13, top: 58, cardsPlacement: 'right' },
-    { left: 15, top: 34, cardsPlacement: 'right' },
-    { left: 34, top: 17, cardsPlacement: 'below' },
+    { left: 28, top: 76, cardsPlacement: 'above' },
+    { left: 11, top: 59, cardsPlacement: 'right' },
+    { left: 13, top: 34, cardsPlacement: 'right' },
+    { left: 31, top: 16, cardsPlacement: 'below' },
     { left: 50, top: 12, cardsPlacement: 'below' },
-    { left: 66, top: 17, cardsPlacement: 'below' },
-    { left: 85, top: 34, cardsPlacement: 'left' },
-    { left: 87, top: 58, cardsPlacement: 'left' },
+    { left: 69, top: 16, cardsPlacement: 'below' },
+    { left: 87, top: 34, cardsPlacement: 'left' },
+    { left: 89, top: 59, cardsPlacement: 'left' },
   ],
 }
 
@@ -118,16 +117,12 @@ function getPositionLabels(playerCount: number): string[] {
 function PokerTable({
   players,
   boardCards,
-  hero,
-  heroCards,
   buttonSeat,
   potAmount = 0,
-  activeActor,
-  activeActionTag,
 }: PokerTableProps) {
   const sortedPlayers = players.slice().sort((a, b) => a.seat - b.seat)
   const buttonIndex = sortedPlayers.findIndex((player) => player.seat === buttonSeat)
-  const heroIndex = sortedPlayers.findIndex((player) => hero && player.name === hero)
+  const heroIndex = 0
   const positionLabels = getPositionLabels(sortedPlayers.length)
   const labelBySeat = new Map<number, string>()
 
@@ -147,29 +142,54 @@ function PokerTable({
       left: anchor.left,
       top: anchor.top,
       cardsPlacement: anchor.cardsPlacement,
-      positionLabel: labelBySeat.get(player.seat),
+      positionLabel: player.positionLabel ?? labelBySeat.get(player.seat),
     }
   })
 
   const dealerSeat = positionedPlayers.find((player) => player.seat === buttonSeat)
+  const isCrowdedTable = positionedPlayers.length >= 8
+  const boardSlots = Array.from({ length: 5 }, (_, index) => boardCards[index] ?? null)
+  const dealerOffset = 4
+
+  const dealerButtonStyle = dealerSeat
+    ? (() => {
+        const dx = 50 - dealerSeat.left
+        const dy = 50 - dealerSeat.top
+        const distance = Math.hypot(dx, dy) || 1
+
+        return {
+          left: `${dealerSeat.left + (dx / distance) * dealerOffset}%`,
+          top: `${dealerSeat.top + (dy / distance) * dealerOffset}%`,
+        }
+      })()
+    : undefined
 
   return (
     <div className="poker-table" aria-label="Mesa de poker">
       <div className="table-shell">
-        <div className="felt">
-          <div className="pot-badge">Pot: {potAmount.toFixed(2)}</div>
-
-          <div className="board-cards" aria-label="Board">
-            {boardCards.length > 0 ? (
-              boardCards.map((card, index) => (
-                <PokerCard key={`${card}-${index}`} value={card} />
-              ))
-            ) : (
-              <p className="muted">Board ainda não revelado.</p>
-            )}
+        <div className={`felt ${isCrowdedTable ? 'crowded-table' : ''}`}>
+          <div className="pot-badge">
+            <span className="pot-chip-stack" aria-hidden="true">
+              <span className="pot-chip-layer" />
+              <span className="pot-chip-layer" />
+              <span className="pot-chip-layer" />
+            </span>
+            Pot: {potAmount.toFixed(2)}
           </div>
 
-          {positionedPlayers.map((player) => (
+          <div className="board-cards" aria-label="Board">
+            {boardSlots.map((card, index) => {
+              const animationStyle = { '--card-index': index } as CSSProperties
+
+              return (
+                <div key={`board-slot-${index}`} className={`board-slot ${card ? 'revealed' : ''}`} style={animationStyle}>
+                  {card ? <PokerCard value={card} /> : null}
+                </div>
+              )
+            })}
+          </div>
+
+          {positionedPlayers.map((player, index) => (
             <PokerPlayer
               key={`${player.seat}-${player.name}`}
               seat={player.seat}
@@ -177,18 +197,15 @@ function PokerTable({
               stack={player.stack}
               left={player.left}
               top={player.top}
-              isHero={Boolean(hero && player.name === hero)}
-              cards={hero && player.name === hero ? heroCards : undefined}
-              positionLabel={player.positionLabel}
-              isActive={Boolean(activeActor && player.name === activeActor)}
-              actionTag={activeActor && player.name === activeActor ? activeActionTag : undefined}
+              cards={player.cards}
+              isHero={index === 0}
             />
           ))}
 
           {dealerSeat && (
             <div
               className="dealer-button"
-              style={{ left: `${dealerSeat.left}%`, top: `${dealerSeat.top}%` }}
+              style={dealerButtonStyle}
               aria-label="Dealer button"
             >
               D

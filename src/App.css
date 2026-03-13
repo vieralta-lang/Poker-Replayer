@@ -1,6 +1,6 @@
 #root {
   margin: 0 auto;
-  max-width: 1024px;
+  max-width: 1100px;
   padding: 1.5rem 1rem 2.5rem;
 }
 
@@ -19,7 +19,7 @@
 
 .header p {
   margin-top: 0.4rem;
-  opacity: 0.8;
+  opacity: 0.84;
 }
 
 .panel {
@@ -38,6 +38,21 @@
   width: 100%;
   min-height: 270px;
   resize: vertical;
+}
+
+.api-url-input,
+.street-select {
+  width: 100%;
+  border: 1px solid #4b4b4b;
+  border-radius: 8px;
+  padding: 0.52rem 0.7rem;
+  background: #1f1f1f;
+  color: inherit;
+}
+
+.input-label {
+  font-size: 0.85rem;
+  opacity: 0.88;
 }
 
 textarea,
@@ -85,34 +100,49 @@ button:disabled {
 }
 
 .table-shell {
-  padding: 1.6rem 0.9rem;
+  padding: 1.7rem 0.9rem;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% -20%, #3b4f86aa 0%, #0c111f 55%, #080b13 100%),
+    repeating-linear-gradient(25deg, #ffffff06 0 1px, transparent 1px 34px);
 }
 
 .felt {
   position: relative;
-  min-height: 420px;
+  min-height: 470px;
   aspect-ratio: 2.05 / 1;
   border-radius: 999px;
-  border: 8px solid #1d1f24;
+  border: 9px solid #1d1f24;
   box-shadow:
     inset 0 0 0 2px #3b3f45,
     inset 0 -16px 30px #00000066,
     0 8px 20px #00000066;
-  background: radial-gradient(circle at 50% 42%, #2a9b4f 0%, #1d7a3f 48%, #0f4f2c 100%);
+  background: radial-gradient(circle at 50% 42%, #2ca753 0%, #1d7a3f 48%, #0f4f2c 100%);
   overflow: visible;
 }
 
 .board-cards {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: 52%;
+  left: 36%;
+  transform: translateY(-50%);
   display: flex;
-  gap: 0.5rem;
+  gap: 0.7rem;
   align-items: center;
-  justify-content: center;
-  min-width: 260px;
+  justify-content: flex-start;
+  width: 340px;
   text-align: center;
+  perspective: 1000px;
+}
+
+.board-slot {
+  width: 56px;
+  height: 76px;
+}
+
+.board-slot.revealed {
+  animation: board-card-reveal 0.48s cubic-bezier(0.2, 0.9, 0.1, 1) both;
+  animation-delay: calc(var(--card-index, 0) * 120ms);
 }
 
 .pot-badge {
@@ -120,124 +150,289 @@ button:disabled {
   top: 43%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: #111822d6;
-  border: 1px solid #546071;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: #111822de;
+  border: 1px solid #5f6d83;
   border-radius: 999px;
-  padding: 0.14rem 0.6rem;
-  font-size: 0.72rem;
-  font-weight: 600;
+  padding: 0.2rem 0.72rem;
+  font-size: 0.82rem;
+  font-weight: 700;
   z-index: 1;
 }
 
+.pot-chip-stack {
+  position: relative;
+  width: 13px;
+  height: 12px;
+}
+
+.pot-chip-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: 13px;
+  height: 5px;
+  border-radius: 999px;
+  border: 1px solid #8b2227;
+  background: linear-gradient(180deg, #f76f73, #b5353a);
+  box-shadow: 0 1px 1px #00000066;
+}
+
+.pot-chip-layer:nth-child(1) {
+  bottom: 0;
+}
+
+.pot-chip-layer:nth-child(2) {
+  bottom: 2px;
+}
+
+.pot-chip-layer:nth-child(3) {
+  bottom: 4px;
+}
+
 .card {
-  display: inline-grid;
-  place-items: center;
-  min-width: 52px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid #5b5b5b;
-  background: #181818;
-  font-weight: 600;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  height: 76px;
+  border-radius: 10px;
+  border: 1px solid #b8bece;
+  background: linear-gradient(165deg, #ffffff, #e9edf7);
+  box-shadow:
+    0 5px 12px #00000040,
+    inset 0 1px 0 #ffffffcc;
+  font-weight: 700;
+  line-height: 1;
+  color: #162034;
+}
+
+.card-rank {
+  font-size: 1.06rem;
+}
+
+.card-suit {
+  margin-top: 0.18rem;
+  font-size: 1.04rem;
+}
+
+.card.red-suit {
+  color: #bc2e3b;
+}
+
+.card.black-suit {
+  color: #1d2a45;
+}
+
+.card.face-down {
+  background: linear-gradient(145deg, #3a4763, #1d2640);
+  border-color: #7788ad;
+}
+
+.card-back {
+  width: 78%;
+  height: 78%;
+  border-radius: 6px;
+  border: 1px solid #a7c0ff66;
+  background:
+    linear-gradient(45deg, #ffffff0f 25%, transparent 25%, transparent 50%, #ffffff0f 50%, #ffffff0f 75%, transparent 75%, transparent),
+    linear-gradient(160deg, #354877, #1d2e55);
+  background-size: 8px 8px, auto;
 }
 
 .seat {
   position: absolute;
   transform: translate(-50%, -50%);
-  min-width: 116px;
-  max-width: 146px;
-  border-radius: 999px;
-  border: 1px solid #5f646d;
-  background: linear-gradient(180deg, #1f242d, #121722);
-  box-shadow: 0 4px 8px #00000066;
-  padding: 0.42rem 0.7rem 0.38rem;
+  min-width: 98px;
+  max-width: 120px;
+  border-radius: 20px;
+  border: 1px solid #566075;
+  background: linear-gradient(180deg, #141922f5, #0c1018f5);
+  box-shadow: 0 4px 10px #0000007a;
+  padding: 0.34rem 0.55rem 0.3rem;
   font-size: 0.72rem;
   display: grid;
-  line-height: 1.15;
+  line-height: 1.05;
   justify-items: center;
+}
+
+.seat-opponent {
+  min-width: 122px;
+  max-width: 138px;
+  justify-items: start;
+  padding: 0.34rem 0.62rem 0.32rem 0.62rem;
+  border-radius: 18px;
+  line-height: 1.1;
+}
+
+.seat-hero {
+  min-width: 104px;
+  max-width: 122px;
+}
+
+.player-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #e7efff;
+  border: 1px solid #5f6d88;
+  background: radial-gradient(circle at 35% 30%, #4d5d80 0%, #1e273c 65%, #13192a 100%);
+  margin-bottom: 0.2rem;
+}
+
+.seat-opponent .player-avatar {
+  position: absolute;
+  right: -13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0;
+  background: radial-gradient(circle at 35% 30%, #353a46 0%, #10141c 72%, #090c13 100%);
+  border-color: #3f4757;
+}
+
+.seat-meta {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.seat-caption {
+  color: #cfd8ea;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.seat-name {
+  color: #e6edf9;
+  font-size: 0.74rem;
+  font-weight: 700;
+  max-width: 88px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .player-cards {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
+  gap: 0.28rem;
   z-index: 2;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.22rem;
 }
 
-.player-cards .card {
-  min-width: 24px;
-  height: 20px;
-  font-size: 0.62rem;
+.seat-cards-top {
+  position: absolute;
+  left: 10px;
+  bottom: calc(100% - 3px);
+  display: inline-flex;
+  gap: 0.24rem;
+  z-index: 3;
+}
+
+.seat-cards-top .card,
+.card-skeleton {
+  min-width: 28px;
+  height: 38px;
   border-radius: 6px;
 }
 
-.card.face-down {
-  background: #2f2f2f;
-  border-color: #787878;
+.card-skeleton {
+  border: 1px solid #3e4c68;
+  background: linear-gradient(110deg, #22304c 18%, #334468 35%, #22304c 53%);
+  background-size: 220% 100%;
+  animation: card-skeleton-shimmer 1.3s linear infinite;
+}
+
+.player-cards .card {
+  min-width: 28px;
+  height: 38px;
+  border-radius: 6px;
 }
 
 .seat strong {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   max-width: 100%;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
+  margin-bottom: 0.15rem;
+}
+
+.seat-opponent strong {
+  display: none;
 }
 
 .seat.hero {
-  border-color: #dcbc63;
-  box-shadow: 0 0 0 1px #dcbc63, 0 4px 10px #00000066;
+  border-color: #d8b85f;
+  box-shadow: 0 0 0 1px #d8b85f, 0 4px 12px #00000072;
 }
 
 .seat.opponent .player-cards {
-  opacity: 0.82;
+  opacity: 0.94;
 }
 
-.seat.active-seat {
-  border-color: #7fb6ff;
-  box-shadow:
-    0 0 0 1px #7fb6ff,
-    0 0 12px #3973c455,
-    0 4px 10px #00000066;
-  animation: seat-pulse 1.2s ease-in-out infinite;
+.crowded-table .seat {
+  min-width: 88px;
+  max-width: 100px;
+  padding: 0.28rem 0.42rem 0.25rem;
 }
 
-.action-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  border: 1px solid #4f78b0;
-  background: #112238;
-  color: #c4ddff;
-  padding: 0.04rem 0.35rem;
-  font-size: 0.62rem;
-  font-weight: 700;
-  margin-bottom: 0.1rem;
+.crowded-table .seat-opponent {
+  min-width: 102px;
+  max-width: 110px;
+  padding: 0.26rem 0.46rem 0.23rem 0.42rem;
 }
 
-@keyframes seat-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px #7fb6ff,
-      0 0 8px #3973c433,
-      0 4px 10px #00000066;
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px #9dc8ff,
-      0 0 16px #4f8de688,
-      0 4px 10px #00000066;
-  }
+.crowded-table .seat strong {
+  font-size: 0.7rem;
+}
+
+.crowded-table .player-cards .card {
+  min-width: 24px;
+  height: 32px;
+}
+
+.crowded-table .seat-cards-top .card,
+.crowded-table .card-skeleton {
+  min-width: 24px;
+  height: 32px;
+}
+
+.crowded-table .player-avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 0.55rem;
+}
+
+.crowded-table .seat-opponent .player-avatar {
+  width: 38px;
+  height: 38px;
+  right: -10px;
+}
+
+.crowded-table .player-chips {
+  gap: 0.28rem;
+}
+
+.crowded-table .chip-value {
+  font-size: 0.7rem;
 }
 
 .dealer-button {
   position: absolute;
-  transform: translate(45px, -34px);
-  width: 20px;
-  height: 20px;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -250,40 +445,84 @@ button:disabled {
   z-index: 3;
 }
 
-.player-position {
-  justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  padding: 0.05rem 0.35rem;
-  border-radius: 999px;
-  border: 1px solid #8e8e8e;
-  font-size: 0.68rem;
-  font-weight: 600;
-  margin-bottom: 0.1rem;
-}
-
 .player-chips {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0;
 }
 
-.chip-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: #dc5454;
-  border: 1px solid #aa3939;
+.chip-value {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f2f6ff;
+  text-shadow: 0 1px 2px #00000099;
 }
 
-.step-info {
-  font-size: 0.95rem;
+.player-chips.compact .chip-value {
+  font-size: 0.8rem;
 }
 
-.columns {
+.street-replay-bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.street-bar-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(5, minmax(90px, 1fr));
+  gap: 0;
+  border: 1px solid #4f545f;
+  border-radius: 8px;
+  overflow: hidden;
+  max-width: 760px;
+  width: 100%;
+}
+
+.street-pill {
+  border: 0;
+  border-right: 1px solid #4f545f;
+  border-radius: 0;
+  background: linear-gradient(180deg, #1a1d23, #0d1016);
+  color: #e7ecf6;
+  font-weight: 700;
+  padding: 0.65rem 0.4rem;
+  letter-spacing: 0.01em;
+}
+
+.street-pill:last-child {
+  border-right: 0;
+}
+
+.street-pill:hover:not(:disabled) {
+  background: linear-gradient(180deg, #252b34, #121720);
+}
+
+.street-pill.active {
+  background: linear-gradient(180deg, #f03131, #bd0d0d);
+  color: #fff;
+}
+
+.street-nav-controls {
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.nav-pill {
+  min-width: 46px;
+  border: 1px solid #5a6170;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1a1f2a, #0b0f17);
+  color: #e8eefb;
+  font-weight: 800;
+  padding: 0.55rem 0.5rem;
+}
+
+.nav-pill.play {
+  min-width: 66px;
+  border-color: #7789ad;
 }
 
 .plain-list {
@@ -316,31 +555,96 @@ button:disabled {
   color: #f3b5b5;
 }
 
+@keyframes board-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotateX(-35deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes card-skeleton-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
 @media (max-width: 700px) {
   .felt {
-    min-height: 360px;
+    min-height: 380px;
   }
 
   .board-cards {
-    min-width: 220px;
+    left: 32%;
+    width: 250px;
+    gap: 0.45rem;
   }
 
-  .pot-badge {
-    top: 41%;
+  .board-slot {
+    width: 42px;
+    height: 58px;
+  }
+
+  .card {
+    min-width: 42px;
+    height: 58px;
   }
 
   .seat {
-    min-width: 96px;
-    max-width: 118px;
+    min-width: 102px;
+    max-width: 124px;
     font-size: 0.68rem;
   }
 
+  .seat-opponent {
+    min-width: 100px;
+    max-width: 108px;
+  }
+
+  .seat-opponent .player-avatar {
+    width: 36px;
+    height: 36px;
+    right: -9px;
+  }
+
+  .street-replay-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .street-bar-list {
+    grid-template-columns: repeat(2, minmax(90px, 1fr));
+  }
+
+  .street-nav-controls {
+    justify-content: center;
+  }
+
   .player-cards .card {
+    min-width: 24px;
+    height: 33px;
+  }
+
+  .seat-cards-top {
+    left: 8px;
+    bottom: calc(100% - 2px);
+    gap: 0.18rem;
+  }
+
+  .seat-cards-top .card,
+  .card-skeleton {
     min-width: 22px;
-    height: 18px;
+    height: 30px;
   }
 
   .dealer-button {
-    transform: translate(36px, -30px);
+    transform: translate(-50%, -50%);
   }
 }

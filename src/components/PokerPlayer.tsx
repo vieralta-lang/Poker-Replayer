@@ -1,18 +1,14 @@
 import PokerCard from './PokerCard'
 import PlayerChips from './PlayerChips'
-import PlayerPosition from './PlayerPosition'
 
 type PokerPlayerProps = {
   seat: number
   name: string
-  stack?: string
+  stack?: string | number
   left: number
   top: number
-  isHero: boolean
   cards?: string[]
-  positionLabel?: string
-  isActive?: boolean
-  actionTag?: string
+  isHero?: boolean
 }
 
 function PokerPlayer({
@@ -21,29 +17,49 @@ function PokerPlayer({
   stack,
   left,
   top,
-  isHero,
   cards,
-  positionLabel,
-  isActive = false,
-  actionTag,
+  isHero = false,
 }: PokerPlayerProps) {
-  const displayedCards = isHero ? [cards?.[0] ?? '', cards?.[1] ?? ''] : ['', '']
+  const displayedCards = [cards?.[0] ?? '', cards?.[1] ?? '']
+  const hasKnownCards = displayedCards.some(Boolean)
+  const avatarInitials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
 
   return (
     <div
-      className={`seat ${isHero ? 'hero' : 'opponent'} ${isActive ? 'active-seat' : ''}`}
+      className={`seat ${isHero ? 'seat-hero' : 'seat-opponent'} ${hasKnownCards ? 'hero' : 'opponent'}`}
       style={{ left: `${left}%`, top: `${top}%` }}
+      title={!isHero ? name : undefined}
     >
-      <div className="player-cards" aria-label="Cartas do jogador">
-        {displayedCards.map((card, index) => (
-          <PokerCard key={`${seat}-card-${index}`} value={card} faceDown={!isHero || !card} />
-        ))}
+      <div className="seat-cards-top" aria-label="Cartas do jogador">
+        {displayedCards.map((card, index) =>
+          card ? (
+            <PokerCard key={`${seat}-card-${index}`} value={card} />
+          ) : (
+            <span key={`${seat}-skeleton-${index}`} className="card-skeleton" aria-hidden="true" />
+          ),
+        )}
       </div>
-      {isActive && actionTag && <span className="action-tag">{actionTag}</span>}
-      <PlayerPosition label={positionLabel} />
-      <strong>{name}</strong>
-      <span>Seat {seat}</span>
-      <PlayerChips stack={stack} />
+
+      <span className="player-avatar" aria-hidden="true">
+        {avatarInitials || 'P'}
+      </span>
+
+      {isHero ? (
+        <>
+          <strong>{name}</strong>
+          <PlayerChips stack={stack} />
+        </>
+      ) : (
+        <div className="seat-meta">
+          <span className="seat-caption">Seat {seat}</span>
+          <span className="seat-name">{name}</span>
+          <PlayerChips stack={stack} />
+        </div>
+      )}
     </div>
   )
 }
