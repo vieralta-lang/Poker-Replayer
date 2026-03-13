@@ -120,6 +120,15 @@ type ApiHandResponse = {
 
 type StreetView = 'TABLE' | 'NONE' | 'PREFLOP' | 'FLOP' | 'TURN' | 'RIVER' | 'SHOWDOWN'
 type SnapshotStreetView = Exclude<StreetView, 'TABLE'>
+type ReplayStreet = Extract<SnapshotStreetView, 'PREFLOP' | 'FLOP' | 'TURN' | 'RIVER' | 'SHOWDOWN'>
+
+type ReplayAction = {
+  street: ReplayStreet
+  actor: string
+  actionType: 'ante' | 'small-blind' | 'big-blind' | 'fold' | 'call' | 'raise' | 'bet' | 'check'
+  amount?: number
+  raiseIncrement?: number
+}
 
 const STREET_VIEW_ORDER: StreetView[] = ['TABLE', 'NONE', 'PREFLOP', 'FLOP', 'TURN', 'RIVER', 'SHOWDOWN']
 const STREET_BUTTON_ORDER: SnapshotStreetView[] = ['PREFLOP', 'FLOP', 'TURN', 'RIVER', 'SHOWDOWN']
@@ -171,11 +180,105 @@ function cardsFromApi(player: ApiPlayer): string[] {
   return player.cards.map((card) => `${RANK_TO_SHORT[card.rank]}${SUIT_TO_SHORT[card.suit]}`)
 }
 
+function parseAmount(raw: string): number {
+  const cleaned = raw.replace(/[^\d.,-]/g, '').replace(',', '.')
+  const parsed = Number(cleaned)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function parseReplayActionsFromHandText(rawHandText: string): ReplayAction[] {
+  const lines = rawHandText
+    .replace(/\r/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  const actions: ReplayAction[] = []
+  let currentStreet: ReplayStreet = 'PREFLOP'
+
+  for (const line of lines) {
+    if (/^\*\*\*\s*FLOP/i.test(line)) {
+      currentStreet = 'FLOP'
+      continue
+    }
+    if (/^\*\*\*\s*TURN/i.test(line)) {
+      currentStreet = 'TURN'
+      continue
+    }
+    if (/^\*\*\*\s*RIVER/i.test(line)) {
+      currentStreet = 'RIVER'
+      continue
+    }
+    if (/^\*\*\*\s*SHOW\s*DOWN/i.test(line)) {
+      currentStreet = 'SHOWDOWN'
+      continue
+    }
+
+    const match = line.match(/^([^:]+):\s+(.+)$/)
+    if (!match) continue
+
+    const actor = match[1].trim()
+    const actionText = match[2].trim()
+
+    if (/^posts\s+the\s+ante\s+/i.test(actionText)) {
+      const amount = parseAmount(actionText.replace(/^posts\s+the\s+ante\s+/i, ''))
+      actions.push({ street: currentStreet, actor, actionType: 'ante', amount })
+      continue
+    }
+
+    if (/^posts\s+small\s+blind\s+/i.test(actionText)) {
+      const amount = parseAmount(actionText.replace(/^posts\s+small\s+blind\s+/i, ''))
+      actions.push({ street: currentStreet, actor, actionType: 'small-blind', amount })
+      continue
+    }
+
+    if (/^posts\s+big\s+blind\s+/i.test(actionText)) {
+      const amount = parseAmount(actionText.replace(/^posts\s+big\s+blind\s+/i, ''))
+      actions.push({ street: currentStreet, actor, actionType: 'big-blind', amount })
+      continue
+    }
+
+    if (/^folds/i.test(actionText)) {
+      actions.push({ street: currentStreet, actor, actionType: 'fold' })
+      continue
+    }
+
+    if (/^checks/i.test(actionText)) {
+      actions.push({ street: currentStreet, actor, actionType: 'check' })
+      continue
+    }
+
+    if (/^calls\s+/i.test(actionText)) {
+      const amount = parseAmount(actionText.replace(/^calls\s+/i, ''))
+      actions.push({ street: currentStreet, actor, actionType: 'call', amount })
+      continue
+    }
+
+    const raiseMatch = actionText.match(/^raises\s+(.+?)\s+to\s+(.+)$/i)
+    if (raiseMatch) {
+      const raiseIncrement = parseAmount(raiseMatch[1])
+      const amount = parseAmount(raiseMatch[2])
+      actions.push({ street: currentStreet, actor, actionType: 'raise', amount, raiseIncrement })
+      continue
+    }
+
+    if (/^bets\s+/i.test(actionText)) {
+      const amount = parseAmount(actionText.replace(/^bets\s+/i, ''))
+      actions.push({ street: currentStreet, actor, actionType: 'bet', amount })
+    }
+  }
+
+  return actions
+}
+
 function App() {
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL)
   const [handText, setHandText] = useState(SAMPLE_HAND_TEXT)
   const [response, setResponse] = useState<ApiHandResponse | null>(null)
   const [selectedView, setSelectedView] = useState<StreetView>('TABLE')
+  const [actionStep, setActionStep] = useState(0)
+  const [replayActions, setReplayActions] = useState<ReplayAction[]>([])
+  const [animatedPot, setAnimatedPot] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isAutoPlaying, setIsAutoPlaying] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -194,9 +297,50 @@ function App() {
     return STREET_BUTTON_ORDER.filter((view) => Boolean(response.snapshot?.[view]))
   }, [response])
 
-  const currentStreetIndex = useMemo(() => {
-    return availableStreetViews.findIndex((street) => street === selectedView)
-  }, [availableStreetViews, selectedView])
+  const currentStreetIndex = useMemo(
+    () => availableStreetViews.findIndex((street) => street === selectedView),
+    [availableStreetViews, selectedView],
+  )
+
+  const currentStreetActions = useMemo(() => {
+    if (!['PREFLOP', 'FLOP', 'TURN', 'RIVER', 'SHOWDOWN'].includes(selectedView)) return []
+    return replayActions.filter((action) => action.street === selectedView)
+  }, [replayActions, selectedView])
+
+  const currentStreetActionFrames = useMemo(() => {
+    if (currentStreetActions.length === 0) return [] as ReplayAction[][]
+
+    // In preflop, all antes are treated as a single replay step.
+    if (selectedView === 'PREFLOP') {
+      const antes = currentStreetActions.filter((action) => action.actionType === 'ante')
+      const nonAntes = currentStreetActions.filter((action) => action.actionType !== 'ante')
+      const frames: ReplayAction[][] = []
+      if (antes.length > 0) frames.push(antes)
+      nonAntes.forEach((action) => frames.push([action]))
+      return frames
+    }
+
+    return currentStreetActions.map((action) => [action])
+  }, [currentStreetActions, selectedView])
+
+  const visibleStreetActions = useMemo(() => {
+    const visibleFrames = currentStreetActionFrames.slice(0, Math.min(actionStep, currentStreetActionFrames.length))
+    return visibleFrames.flat()
+  }, [currentStreetActionFrames, actionStep])
+
+  const cumulativeVisibleActions = useMemo(() => {
+    if (!['PREFLOP', 'FLOP', 'TURN', 'RIVER', 'SHOWDOWN'].includes(selectedView)) return []
+
+    const currentStreet = selectedView as ReplayStreet
+    const currentStreetOrder = STREET_BUTTON_ORDER.indexOf(currentStreet)
+
+    return replayActions.filter((action) => {
+      const order = STREET_BUTTON_ORDER.indexOf(action.street)
+      if (order < currentStreetOrder) return true
+      if (order > currentStreetOrder) return false
+      return visibleStreetActions.includes(action)
+    })
+  }, [replayActions, selectedView, visibleStreetActions])
 
   const activeSnapshot = useMemo(() => {
     if (!response) return null
@@ -204,47 +348,232 @@ function App() {
     return response.snapshot?.[selectedView] ?? response.table
   }, [response, selectedView])
 
+  const currentStreetPot = useMemo(() => {
+    return cumulativeVisibleActions.reduce((sum, action) => {
+      if (
+        action.actionType === 'ante' ||
+        action.actionType === 'small-blind' ||
+        action.actionType === 'big-blind' ||
+        action.actionType === 'call' ||
+        action.actionType === 'bet'
+      ) {
+        return sum + (action.amount ?? 0)
+      }
+
+      if (action.actionType === 'raise') {
+        return sum + (action.raiseIncrement ?? action.amount ?? 0)
+      }
+
+      return sum
+    }, 0)
+  }, [cumulativeVisibleActions])
+
+  useEffect(() => {
+    const startValue = animatedPot
+    const endValue = currentStreetPot
+
+    if (Math.abs(endValue - startValue) < 0.01) {
+      setAnimatedPot(endValue)
+      return
+    }
+
+    const durationMs = 260
+    const startedAt = performance.now()
+    let frameId = 0
+
+    const tick = (now: number) => {
+      const elapsed = now - startedAt
+      const progress = Math.min(elapsed / durationMs, 1)
+      const eased = 1 - (1 - progress) * (1 - progress)
+      const nextValue = startValue + (endValue - startValue) * eased
+      setAnimatedPot(nextValue)
+
+      if (progress < 1) {
+        frameId = requestAnimationFrame(tick)
+      }
+    }
+
+    frameId = requestAnimationFrame(tick)
+
+    return () => cancelAnimationFrame(frameId)
+  }, [currentStreetPot])
+
   const boardCards = useMemo(() => parseCardString(activeSnapshot?.communityCards), [activeSnapshot?.communityCards])
 
   const tablePlayers = useMemo(() => {
     if (!activeSnapshot) return []
 
+    const foldedPlayers = new Set(
+      cumulativeVisibleActions.filter((action) => action.actionType === 'fold').map((action) => action.actor),
+    )
+
+    const baseStacksSource = response?.snapshot?.NONE?.players ?? activeSnapshot.players
+    const baseStackByPlayer = new Map<string, number>()
+    baseStacksSource.forEach((player) => {
+      baseStackByPlayer.set(player.name, player.chipStack)
+    })
+
+    const paidByPlayer = new Map<string, number>()
+    cumulativeVisibleActions.forEach((action) => {
+      let paid = 0
+      if (
+        action.actionType === 'ante' ||
+        action.actionType === 'small-blind' ||
+        action.actionType === 'big-blind' ||
+        action.actionType === 'call' ||
+        action.actionType === 'bet'
+      ) {
+        paid = action.amount ?? 0
+      } else if (action.actionType === 'raise') {
+        paid = action.raiseIncrement ?? action.amount ?? 0
+      }
+
+      if (paid > 0) {
+        const previous = paidByPlayer.get(action.actor) ?? 0
+        paidByPlayer.set(action.actor, previous + paid)
+      }
+    })
+
+    const streetContributionByPlayer = new Map<string, number>()
+    const lastActionLabelByPlayer = new Map<string, string>()
+
+    visibleStreetActions.forEach((action) => {
+      if (action.actionType === 'small-blind' || action.actionType === 'big-blind') {
+        const previous = streetContributionByPlayer.get(action.actor) ?? 0
+        streetContributionByPlayer.set(action.actor, previous + (action.amount ?? 0))
+        const label = action.actionType === 'small-blind' ? 'SB' : 'BB'
+        lastActionLabelByPlayer.set(action.actor, label)
+        return
+      }
+
+      if (action.actionType === 'ante') {
+        return
+      }
+
+      if (action.actionType === 'call' || action.actionType === 'bet') {
+        const previous = streetContributionByPlayer.get(action.actor) ?? 0
+        streetContributionByPlayer.set(action.actor, previous + (action.amount ?? 0))
+        lastActionLabelByPlayer.set(action.actor, `${action.actionType.toUpperCase()} ${action.amount ?? 0}`)
+        return
+      }
+
+      if (action.actionType === 'raise') {
+        streetContributionByPlayer.set(action.actor, action.amount ?? 0)
+        const inc = action.raiseIncrement ?? 0
+        lastActionLabelByPlayer.set(action.actor, `RAISE +${inc}`)
+        return
+      }
+
+      if (action.actionType === 'fold') {
+        lastActionLabelByPlayer.set(action.actor, 'FOLD')
+        return
+      }
+
+      if (action.actionType === 'check') {
+        lastActionLabelByPlayer.set(action.actor, 'CHECK')
+      }
+    })
+
     return activeSnapshot.players.map((player) => ({
       seat: player.seatNumber,
       name: player.name,
-      stack: player.chipStack,
+      stack: Math.max(0, (baseStackByPlayer.get(player.name) ?? player.chipStack) - (paidByPlayer.get(player.name) ?? 0)),
       cards: cardsFromApi(player),
       positionLabel: player.position,
       status: player.status,
+      isFolded: foldedPlayers.has(player.name),
+      tableBet: streetContributionByPlayer.get(player.name) ?? 0,
+      actionLabel: lastActionLabelByPlayer.get(player.name),
     }))
-  }, [activeSnapshot])
+  }, [activeSnapshot, cumulativeVisibleActions, visibleStreetActions, response])
 
   useEffect(() => {
     if (!isAutoPlaying) return
-    if (availableStreetViews.length === 0) return
-    if (currentStreetIndex < 0 || currentStreetIndex >= availableStreetViews.length - 1) {
+
+    if (currentStreetActionFrames.length === 0) {
+      if (currentStreetIndex >= 0 && currentStreetIndex < availableStreetViews.length - 1) {
+        const nextStreet = availableStreetViews[currentStreetIndex + 1]
+        setSelectedView(nextStreet)
+        setActionStep(0)
+        return
+      }
+
       setIsAutoPlaying(false)
       return
     }
 
     const timer = setTimeout(() => {
-      const nextStreet = availableStreetViews[currentStreetIndex + 1]
-      if (nextStreet) setSelectedView(nextStreet)
+      if (actionStep < currentStreetActionFrames.length) {
+        setActionStep((prev) => Math.min(prev + 1, currentStreetActionFrames.length))
+        return
+      }
+
+      if (currentStreetIndex >= 0 && currentStreetIndex < availableStreetViews.length - 1) {
+        const nextStreet = availableStreetViews[currentStreetIndex + 1]
+        const nextStreetActions = replayActions.filter((action) => action.street === nextStreet)
+        const nextStreetActionFramesLength =
+          nextStreet === 'PREFLOP'
+            ? (nextStreetActions.some((action) => action.actionType === 'ante') ? 1 : 0) +
+              nextStreetActions.filter((action) => action.actionType !== 'ante').length
+            : nextStreetActions.length
+        setSelectedView(nextStreet)
+        setActionStep(nextStreetActionFramesLength > 0 ? 1 : 0)
+        return
+      }
+
+      setIsAutoPlaying(false)
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [isAutoPlaying, availableStreetViews, currentStreetIndex])
+  }, [
+    isAutoPlaying,
+    actionStep,
+    currentStreetActionFrames.length,
+    currentStreetIndex,
+    availableStreetViews,
+    replayActions,
+  ])
 
   function goToPrevStreet() {
-    if (currentStreetIndex <= 0) return
     setIsAutoPlaying(false)
-    setSelectedView(availableStreetViews[currentStreetIndex - 1])
+
+    if (actionStep > 0) {
+      setActionStep((prev) => Math.max(prev - 1, 0))
+      return
+    }
+
+    if (currentStreetIndex > 0) {
+      const prevStreet = availableStreetViews[currentStreetIndex - 1]
+      const prevStreetActions = replayActions.filter((action) => action.street === prevStreet)
+      const prevStreetActionsLength =
+        prevStreet === 'PREFLOP'
+          ? (prevStreetActions.some((action) => action.actionType === 'ante') ? 1 : 0) +
+            prevStreetActions.filter((action) => action.actionType !== 'ante').length
+          : prevStreetActions.length
+      setSelectedView(prevStreet)
+      setActionStep(prevStreetActionsLength)
+    }
   }
 
   function goToNextStreet() {
-    if (currentStreetIndex < 0 || currentStreetIndex >= availableStreetViews.length - 1) return
     setIsAutoPlaying(false)
-    setSelectedView(availableStreetViews[currentStreetIndex + 1])
+
+    if (actionStep < currentStreetActionFrames.length) {
+      setActionStep((prev) => Math.min(prev + 1, currentStreetActionFrames.length))
+      return
+    }
+
+    if (currentStreetIndex >= 0 && currentStreetIndex < availableStreetViews.length - 1) {
+      const nextStreet = availableStreetViews[currentStreetIndex + 1]
+      const nextStreetActions = replayActions.filter((action) => action.street === nextStreet)
+      const nextStreetActionsLength =
+        nextStreet === 'PREFLOP'
+          ? (nextStreetActions.some((action) => action.actionType === 'ante') ? 1 : 0) +
+            nextStreetActions.filter((action) => action.actionType !== 'ante').length
+          : nextStreetActions.length
+      setSelectedView(nextStreet)
+      setActionStep(nextStreetActionsLength > 0 ? 1 : 0)
+    }
   }
 
   async function handleSubmitHand() {
@@ -287,8 +616,10 @@ function App() {
 
       const payload = (await apiResponse.json()) as ApiHandResponse
       setResponse(payload)
+      setReplayActions(parseReplayActionsFromHandText(handText))
       const firstStreet = STREET_BUTTON_ORDER.find((view) => Boolean(payload.snapshot?.[view]))
       setSelectedView(firstStreet ?? 'TABLE')
+      setActionStep(0)
       setIsAutoPlaying(false)
       setErrorMessage('')
     } catch (error) {
@@ -299,6 +630,11 @@ function App() {
       setIsSubmitting(false)
     }
   }
+
+  const hasPreviousStep = actionStep > 0 || currentStreetIndex > 0
+  const hasNextStep =
+    actionStep < currentStreetActionFrames.length ||
+    (currentStreetIndex >= 0 && currentStreetIndex < availableStreetViews.length - 1)
 
   return (
     <main className="page">
@@ -360,7 +696,7 @@ function App() {
           players={tablePlayers}
           boardCards={boardCards}
           buttonSeat={response?.buttonSeat}
-          potAmount={activeSnapshot?.totalPot ?? 0}
+          potAmount={animatedPot}
         />
 
         <div className="street-replay-bar" aria-label="Ruas da mão">
@@ -374,6 +710,7 @@ function App() {
                   onClick={() => {
                     setIsAutoPlaying(false)
                     setSelectedView(street)
+                    setActionStep(0)
                   }}
                 >
                   {STREET_LABEL[street]}
@@ -388,6 +725,7 @@ function App() {
                   onClick={() => {
                     setIsAutoPlaying(false)
                     setSelectedView(street)
+                    setActionStep(0)
                   }}
                   disabled={!response}
                 >
@@ -402,7 +740,7 @@ function App() {
               type="button"
               className="nav-pill"
               onClick={goToPrevStreet}
-              disabled={availableStreetViews.length === 0 || currentStreetIndex <= 0}
+              disabled={!hasPreviousStep}
             >
               {'<'}
             </button>
@@ -410,7 +748,7 @@ function App() {
               type="button"
               className="nav-pill play"
               onClick={() => setIsAutoPlaying((prev) => !prev)}
-              disabled={availableStreetViews.length <= 1 || currentStreetIndex >= availableStreetViews.length - 1}
+              disabled={!hasNextStep}
             >
               {isAutoPlaying ? 'Pause' : 'Play'}
             </button>
@@ -418,7 +756,7 @@ function App() {
               type="button"
               className="nav-pill"
               onClick={goToNextStreet}
-              disabled={availableStreetViews.length === 0 || currentStreetIndex >= availableStreetViews.length - 1}
+              disabled={!hasNextStep}
             >
               {'>'}
             </button>

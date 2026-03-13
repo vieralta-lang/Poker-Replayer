@@ -8,6 +8,9 @@ type TablePlayer = {
   stack?: string | number
   cards?: string[]
   positionLabel?: string
+  isFolded?: boolean
+  tableBet?: number
+  actionLabel?: string
 }
 
 type PokerTableProps = {
@@ -149,7 +152,9 @@ function PokerTable({
   const dealerSeat = positionedPlayers.find((player) => player.seat === buttonSeat)
   const isCrowdedTable = positionedPlayers.length >= 8
   const boardSlots = Array.from({ length: 5 }, (_, index) => boardCards[index] ?? null)
-  const dealerOffset = 4
+  const dealerOffset = isCrowdedTable ? 9 : 10
+  const dealerSideOffset = isCrowdedTable ? 3.2 : 4.2
+  const dealerScreenRightOffset = isCrowdedTable ? 8.9 : 4.8
 
   const dealerButtonStyle = dealerSeat
     ? (() => {
@@ -157,9 +162,14 @@ function PokerTable({
         const dy = 50 - dealerSeat.top
         const distance = Math.hypot(dx, dy) || 1
 
+        const nx = dx / distance
+        const ny = dy / distance
+        const tx = -ny
+        const ty = nx
+
         return {
-          left: `${dealerSeat.left + (dx / distance) * dealerOffset}%`,
-          top: `${dealerSeat.top + (dy / distance) * dealerOffset}%`,
+          left: `${dealerSeat.left + nx * dealerOffset + tx * dealerSideOffset + dealerScreenRightOffset}%`,
+          top: `${dealerSeat.top + ny * dealerOffset + ty * dealerSideOffset}%`,
         }
       })()
     : undefined
@@ -199,6 +209,9 @@ function PokerTable({
               top={player.top}
               cards={player.cards}
               isHero={index === 0}
+              isFolded={Boolean(player.isFolded)}
+              tableBet={player.tableBet}
+              actionLabel={player.actionLabel}
             />
           ))}
 

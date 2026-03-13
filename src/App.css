@@ -147,18 +147,21 @@ button:disabled {
 
 .pot-badge {
   position: absolute;
-  top: 43%;
+  top: 38%;
   left: 50%;
   transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
-  background: #111822de;
-  border: 1px solid #5f6d83;
+  background: #0c1424f0;
+  border: 1px solid #7b92b8;
   border-radius: 999px;
-  padding: 0.2rem 0.72rem;
-  font-size: 0.82rem;
+  padding: 0.24rem 0.84rem;
+  font-size: 0.95rem;
   font-weight: 700;
+  color: #e9f3ff;
+  text-shadow: 0 1px 2px #000000aa;
+  box-shadow: 0 4px 10px #00000066;
   z-index: 1;
 }
 
@@ -332,7 +335,8 @@ button:disabled {
 
 .seat-cards-top {
   position: absolute;
-  left: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: calc(100% - 3px);
   display: inline-flex;
   gap: 0.24rem;
@@ -351,6 +355,42 @@ button:disabled {
   background: linear-gradient(110deg, #22304c 18%, #334468 35%, #22304c 53%);
   background-size: 220% 100%;
   animation: card-skeleton-shimmer 1.3s linear infinite;
+}
+
+.seat-bet {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0.14rem 0.38rem;
+  border-radius: 999px;
+  border: 1px solid #9f2f33;
+  background: radial-gradient(circle at 30% 20%, #ff7b81 0%, #b33038 70%);
+  color: #fff4f4;
+  font-size: 0.68rem;
+  font-weight: 800;
+  box-shadow: 0 2px 5px #00000066;
+  z-index: 4;
+}
+
+.seat-action {
+  position: absolute;
+  top: calc(100% + 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  border: 1px solid #4d6082;
+  background: #0f1a2dcc;
+  color: #cce3ff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.06rem 0.34rem;
+  white-space: nowrap;
+  z-index: 4;
 }
 
 .player-cards .card {
@@ -408,6 +448,17 @@ button:disabled {
   height: 32px;
 }
 
+.crowded-table .seat-bet {
+  min-width: 28px;
+  font-size: 0.6rem;
+  top: calc(100% + 2px);
+}
+
+.crowded-table .seat-action {
+  top: calc(100% + 20px);
+  font-size: 0.55rem;
+}
+
 .crowded-table .player-avatar {
   width: 20px;
   height: 20px;
@@ -431,17 +482,19 @@ button:disabled {
 .dealer-button {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: #131313;
-  background: radial-gradient(circle at 35% 30%, #fff4cc 0%, #e4c670 60%, #ae8530 100%);
-  border: 1px solid #8b6b24;
-  box-shadow: 0 2px 6px #00000066;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #e8f3ff;
+  background: radial-gradient(circle at 35% 30%, #67b6ff 0%, #2d79c8 55%, #17466f 100%);
+  border: 1px solid #79b8f0;
+  box-shadow:
+    0 0 0 1px #0f3a5fcc,
+    0 4px 10px #00000066;
   z-index: 3;
 }
 
@@ -633,7 +686,8 @@ button:disabled {
   }
 
   .seat-cards-top {
-    left: 8px;
+    left: 50%;
+    transform: translateX(-50%);
     bottom: calc(100% - 2px);
     gap: 0.18rem;
   }

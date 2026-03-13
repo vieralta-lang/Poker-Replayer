@@ -9,6 +9,9 @@ type PokerPlayerProps = {
   top: number
   cards?: string[]
   isHero?: boolean
+  isFolded?: boolean
+  tableBet?: number
+  actionLabel?: string
 }
 
 function PokerPlayer({
@@ -19,6 +22,9 @@ function PokerPlayer({
   top,
   cards,
   isHero = false,
+  isFolded = false,
+  tableBet = 0,
+  actionLabel,
 }: PokerPlayerProps) {
   const displayedCards = [cards?.[0] ?? '', cards?.[1] ?? '']
   const hasKnownCards = displayedCards.some(Boolean)
@@ -34,15 +40,17 @@ function PokerPlayer({
       style={{ left: `${left}%`, top: `${top}%` }}
       title={!isHero ? name : undefined}
     >
-      <div className="seat-cards-top" aria-label="Cartas do jogador">
-        {displayedCards.map((card, index) =>
-          card ? (
-            <PokerCard key={`${seat}-card-${index}`} value={card} />
-          ) : (
-            <span key={`${seat}-skeleton-${index}`} className="card-skeleton" aria-hidden="true" />
-          ),
-        )}
-      </div>
+      {!isFolded && (
+        <div className="seat-cards-top" aria-label="Cartas do jogador">
+          {displayedCards.map((card, index) =>
+            card ? (
+              <PokerCard key={`${seat}-card-${index}`} value={card} />
+            ) : (
+              <span key={`${seat}-skeleton-${index}`} className="card-skeleton" aria-hidden="true" />
+            ),
+          )}
+        </div>
+      )}
 
       <span className="player-avatar" aria-hidden="true">
         {avatarInitials || 'P'}
@@ -60,6 +68,9 @@ function PokerPlayer({
           <PlayerChips stack={stack} />
         </div>
       )}
+
+      {tableBet > 0 && <span className="seat-bet">{tableBet.toFixed(0)}</span>}
+      {actionLabel && <span className="seat-action">{actionLabel}</span>}
     </div>
   )
 }
