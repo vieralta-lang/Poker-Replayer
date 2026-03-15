@@ -1,5 +1,6 @@
 import PokerCard from './PokerCard'
 import PlayerChips from './PlayerChips'
+import type { CSSProperties } from 'react'
 
 type PokerPlayerProps = {
   seat: number
@@ -28,6 +29,7 @@ function PokerPlayer({
 }: PokerPlayerProps) {
   const displayedCards = [cards?.[0] ?? '', cards?.[1] ?? '']
   const hasKnownCards = displayedCards.some(Boolean)
+  const betChipCount = Math.max(1, Math.min(6, Math.ceil(tableBet / 25)))
   const avatarInitials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -69,7 +71,16 @@ function PokerPlayer({
         </div>
       )}
 
-      {tableBet > 0 && <span className="seat-bet">{tableBet.toFixed(0)}</span>}
+      {tableBet > 0 && (
+        <span className="seat-bet">
+          <span className="seat-bet-stack" aria-hidden="true">
+            {Array.from({ length: betChipCount }).map((_, index) => (
+              <span key={index} className="seat-bet-chip" style={{ '--chip-index': index } as CSSProperties} />
+            ))}
+          </span>
+          <span>{tableBet.toFixed(0)}</span>
+        </span>
+      )}
       {actionLabel && <span className="seat-action">{actionLabel}</span>}
     </div>
   )

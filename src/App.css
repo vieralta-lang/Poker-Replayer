@@ -365,6 +365,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.24rem;
   min-width: 36px;
   padding: 0.14rem 0.38rem;
   border-radius: 999px;
@@ -375,6 +376,31 @@ button:disabled {
   font-weight: 800;
   box-shadow: 0 2px 5px #00000066;
   z-index: 4;
+}
+
+.seat-bet-stack {
+  position: relative;
+  width: 12px;
+  height: 10px;
+}
+
+.seat-bet-chip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  bottom: calc(var(--chip-index, 0) * 1px);
+  border: 1px solid #7d2025;
+  background: linear-gradient(180deg, #ff8b90 0%, #bd3b44 100%);
+  box-shadow: 0 1px 1px #00000066;
+}
+
+.seat-bet-chip:nth-child(even) {
+  border-color: #2b4a72;
+  background: linear-gradient(180deg, #9ed0ff 0%, #3f79bd 100%);
 }
 
 .seat-action {
@@ -452,6 +478,16 @@ button:disabled {
   min-width: 28px;
   font-size: 0.6rem;
   top: calc(100% + 2px);
+}
+
+.crowded-table .seat-bet-stack {
+  width: 10px;
+  height: 8px;
+}
+
+.crowded-table .seat-bet-chip {
+  width: 10px;
+  height: 3px;
 }
 
 .crowded-table .seat-action {
